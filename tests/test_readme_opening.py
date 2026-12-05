@@ -121,3 +121,43 @@ def test_measured_names_files_that_exist() -> None:
     assert "matches the committed files byte for byte." in part("Result")
     assert "unlinked baseline in docs/benchmark.md" in part("Problem")
     assert "2. Unlinked rows." in BENCH
+
+
+def test_performance_section_matches_benchmark() -> None:
+    row = bench_row("large", "36")
+    perf = README.split("\n## Performance\n", 1)[1].split("\n## ", 1)[0]
+    new = row["check s (new)"]
+    old = row["check s (reference)"]
+    assert f"check took {new} s against {old} s for the old code." in perf
+    assert "one machine, and timings vary" in perf
+
+
+def test_benchmark_prose_matches_its_table() -> None:
+    row = bench_row("large", "36")
+    new = row["check s (new)"]
+    old = row["check s (reference)"]
+    assert f"new check took {new} s against {old} s for the reference" in BENCH
+
+
+def test_benchmark_names_a_released_version() -> None:
+    match = re.search(r"code of release (\d+\.\d+\.\d+) \(commit ([0-9a-f]{7})", BENCH)
+    assert match is not None
+    log = (ROOT / "CHANGELOG.md").read_text("utf-8")
+    assert f"\n## {match.group(1)}\n" in log
+    assert f"'v{match.group(1)}^{{commit}}'" in BENCH
+
+
+def test_adr_0011_matches_benchmark() -> None:
+    adr = ROOT / "docs" / "adr" / "0011-single-pass-month-end-balances.md"
+    text = adr.read_text("utf-8")
+    short = bench_row("large", "12")
+    long = bench_row("large", "36")
+    a = short["check s (reference)"]
+    b = long["check s (reference)"]
+    times = round(float(b) / float(a))
+    rows = round(int(long["rows"]) / int(short["rows"]), 1)
+    line = (
+        f"size large took {a} s at 12 months and {b} s at 36 months, "
+        f"about {times} times longer for {rows} times the rows."
+    )
+    assert line in text

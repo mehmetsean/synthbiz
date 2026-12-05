@@ -62,7 +62,7 @@ The output sort of `reconciling_items` is O(K log K) in both versions.
 
 ## Results
 
-Output of `python benchmarks/bench.py --repeat 7` on one laptop:
+Output of `python benchmarks/bench.py --repeat 7` on one laptop, with the code of release 0.4.1 (commit c48d6ef, `git rev-parse --short 'v0.4.1^{commit}'` prints it):
 
 ```
 Python 3.12.13 on arm64
@@ -71,14 +71,14 @@ Seed 42, median of 7 runs
 
 | size | months | rows | generate s | unlinked s | check s (new) | check s (reference) | synthbiz pass | unlinked pass |
 |---|---|---|---|---|---|---|---|---|
-| small | 3 | 378 | 0.0006 | 0.0012 | 0.0002 | 0.0002 | 5/5 | 0/5 |
-| small | 12 | 1780 | 0.0029 | 0.0060 | 0.0009 | 0.0024 | 5/5 | 0/5 |
-| small | 36 | 5454 | 0.0095 | 0.0188 | 0.0030 | 0.0207 | 5/5 | 0/5 |
-| medium | 3 | 1213 | 0.0019 | 0.0041 | 0.0006 | 0.0008 | 5/5 | 0/5 |
-| medium | 12 | 5568 | 0.0089 | 0.0189 | 0.0029 | 0.0090 | 5/5 | 0/5 |
-| medium | 36 | 17161 | 0.0279 | 0.0597 | 0.0106 | 0.0719 | 5/5 | 0/5 |
-| large | 3 | 3547 | 0.0053 | 0.0121 | 0.0018 | 0.0027 | 5/5 | 0/5 |
-| large | 12 | 16498 | 0.0260 | 0.0566 | 0.0101 | 0.0391 | 5/5 | 0/5 |
-| large | 36 | 51136 | 0.0858 | 0.1792 | 0.0544 | 0.5775 | 5/5 | 0/5 |
+| small | 3 | 500 | 0.0010 | 0.0017 | 0.0003 | 0.0003 | 5/5 | 0/5 |
+| small | 12 | 2379 | 0.0048 | 0.0090 | 0.0013 | 0.0036 | 5/5 | 0/5 |
+| small | 36 | 7278 | 0.0183 | 0.0251 | 0.0044 | 0.0294 | 5/5 | 0/5 |
+| medium | 3 | 1357 | 0.0022 | 0.0045 | 0.0007 | 0.0009 | 5/5 | 0/5 |
+| medium | 12 | 6177 | 0.0118 | 0.0224 | 0.0042 | 0.0162 | 5/5 | 0/5 |
+| medium | 36 | 19038 | 0.0374 | 0.0676 | 0.0143 | 0.1099 | 5/5 | 0/5 |
+| large | 3 | 3699 | 0.0061 | 0.0148 | 0.0023 | 0.0029 | 5/5 | 0/5 |
+| large | 12 | 17166 | 0.0301 | 0.0648 | 0.0138 | 0.0501 | 5/5 | 0/5 |
+| large | 36 | 53148 | 0.1031 | 0.1869 | 0.0887 | 1.0894 | 5/5 | 0/5 |
 
-Timings depend on the machine, the Python version and what else is running. Rerun the command to get your own numbers. At 3 months both check versions finish in a few milliseconds or less, so noise dominates. At large with 36 months the new check took 0.0544 s against 0.5775 s for the reference in this run. Runs on the same machine differ from each other, so rerun it a few times to see the spread.
+Timings depend on the machine, the Python version and what else is running. Rerun the command to get your own numbers. At 3 months both check versions finish in a few milliseconds or less, so noise dominates. At large with 36 months the new check took 0.0887 s against 1.0894 s for the reference in this run. Runs on the same machine differ from each other, so rerun it a few times to see the spread.

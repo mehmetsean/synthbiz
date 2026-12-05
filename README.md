@@ -6,7 +6,7 @@
 
 **What was measured.** One example run of synthetic data (seed 42, 12 months, size small, anomaly rate 0.02) was counted and run through `synthbiz check`. A test generates the 3 month sample again and compares every file byte for byte with examples/seed42-3m. `benchmarks/bench.py` timed `check` against the old per-month rescan code and against unlinked random rows, on one laptop.
 
-**Result.** The example has 2379 rows in 10 tables, 6 planted and labeled anomalies and 144 legitimate background rows that are not labeled. All 6 checks in the numbers block pass, and the fresh 3 month sample matches the committed files byte for byte. In the timing run recorded in docs/benchmark.md, made before background rows were added in 0.2.0, at size large with 36 months (51136 rows) the new `check` took 0.0544 s against 0.5775 s for the old code, with the same results. On the unlinked rows 0 of 5 rules pass, against 5 of 5 on synthbiz data. Details are in [Numbers in this README](#numbers-in-this-readme) and docs/benchmark.md.
+**Result.** The example has 2379 rows in 10 tables, 6 planted and labeled anomalies and 144 legitimate background rows that are not labeled. All 6 checks in the numbers block pass, and the fresh 3 month sample matches the committed files byte for byte. In the timing run recorded in docs/benchmark.md, at size large with 36 months (53148 rows) the new `check` took 0.0887 s against 1.0894 s for the old code, with the same results. On the unlinked rows 0 of 5 rules pass, against 5 of 5 on synthbiz data. Details are in [Numbers in this README](#numbers-in-this-readme) and docs/benchmark.md.
 
 Seeded synthetic finance data for one fictional small manufacturer. The tables link to each other and reconcile, and known problems are planted and labeled. Separate commands write synthetic workforce tables and project schedules.
 
@@ -241,7 +241,7 @@ The background step runs after the planted anomalies. Every journal, invoice, pa
 
 ## Performance
 
-`check` buckets rows by month end with a binary search, so it reads each row once instead of once per month end. At 36 months, check is faster than before in the results table in docs/benchmark.md. `generate` calls the same `reconciling_items` code, and its output files are unchanged: `tests/test_examples.py` generates the same sample into a temporary folder and compares every file byte for byte with examples/seed42-3m. `benchmarks/bench.py` times `check` against the old code and a simple unlinked generator, and fails if the results differ. See docs/benchmark.md for the commands and a results table.
+`check` buckets rows by month end with a binary search, so it reads each row once instead of once per month end. In the results table in docs/benchmark.md, at size large with 36 months, check took 0.0887 s against 1.0894 s for the old code. That table is from one machine, and timings vary. `generate` calls the same `reconciling_items` code, and its output files are unchanged: `tests/test_examples.py` generates the same sample into a temporary folder and compares every file byte for byte with examples/seed42-3m. `benchmarks/bench.py` times `check` against the old code and a simple unlinked generator, and fails if the results differ. See docs/benchmark.md for the commands and a results table.
 
 ## Limits
 
