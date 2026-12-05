@@ -16,6 +16,9 @@ from .schema import TABLE_NAMES
 OPENING_CASH_CENTS = 100_000_000
 PAY_RATE_AP = 0.9
 PAY_RATE_AR = 0.9
+# holiday margin
+FIRST_START = date(2, 1, 1)
+LAST_END = date(9998, 9, 30)
 
 
 @dataclass(frozen=True)
@@ -119,6 +122,17 @@ def _sort(tables: dict[str, list[Row]]) -> None:
         row["bank_txn_id"] = f"BK-{n:06d}"
 
 
+def _check_dates(start: date, months: int) -> None:
+    if start < FIRST_START:
+        raise ValueError(f"start_date must be on or after {FIRST_START.isoformat()}")
+    last = start.year * 12 + start.month - 1 + months - 1
+    if last > LAST_END.year * 12 + LAST_END.month - 1:
+        raise ValueError(
+            f"start_date plus months must end on or before {LAST_END.isoformat()}, "
+            "use an earlier start date or fewer months"
+        )
+
+
 def generate(params: Params) -> Dataset:
     if params.size not in SIZES:
         raise ValueError(f"size must be one of {sorted(SIZES)}")
@@ -128,6 +142,7 @@ def generate(params: Params) -> Dataset:
         raise ValueError("months must be at least 1")
     if params.months > MAX_MONTHS:
         raise ValueError(f"months must be at most {MAX_MONTHS}")
+    _check_dates(params.start_date, params.months)
     size = SIZES[params.size]
     start = params.start_date
     end = month_ends(start, params.months)[-1]
