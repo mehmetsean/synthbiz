@@ -115,5 +115,5 @@ def test_dependabot_groups_codeql_updates() -> None:
     path = WORKFLOWS.parent / "dependabot.yml"
     updates = yaml.safe_load(path.read_text(encoding="utf-8"))["updates"]
     actions = [u for u in updates if u["package-ecosystem"] == "github-actions"]
-    assert len(actions) == 1, "no github-actions entry in dependabot.yml"
+    assert len(actions) == 1, "expected one github-actions entry in dependabot.yml"
     assert actions[0]["groups"]["codeql"]["patterns"] == ["github/codeql-action*"]
