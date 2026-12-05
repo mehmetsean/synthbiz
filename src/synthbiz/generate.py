@@ -16,9 +16,12 @@ from .schema import TABLE_NAMES
 OPENING_CASH_CENTS = 100_000_000
 PAY_RATE_AP = 0.9
 PAY_RATE_AR = 0.9
-# holiday margin
+TERMS_DAYS = (30, 30, 45)
+AP_PAY_SHIFT = (-3, 3)
+AR_RECEIPT_SHIFT = (-5, 10)
+# date limits
 FIRST_START = date(2, 1, 1)
-LAST_END = date(9998, 9, 30)
+LAST_END = date(9998, 10, 31)
 
 
 @dataclass(frozen=True)
@@ -85,7 +88,7 @@ def _base_activity(b: Builder, size: Size, months: int, start: date) -> int:
             )
             base_count += 1
             due = date.fromisoformat(inv["due_date"])
-            pay = next_business_day(due + timedelta(days=rng.randint(-3, 3)))
+            pay = next_business_day(due + timedelta(days=rng.randint(*AP_PAY_SHIFT)))
             if pay <= last_day and rng.random() < PAY_RATE_AP:
                 b.ap_payment(inv, pay)
         for _ in range(size.ar_per_month):
@@ -95,7 +98,9 @@ def _base_activity(b: Builder, size: Size, months: int, start: date) -> int:
             )
             base_count += 1
             due = date.fromisoformat(ar["due_date"])
-            rec = next_business_day(due + timedelta(days=rng.randint(-5, 10)))
+            rec = next_business_day(
+                due + timedelta(days=rng.randint(*AR_RECEIPT_SHIFT))
+            )
             if rec <= last_day and rng.random() < PAY_RATE_AR:
                 b.ar_receipt(ar, rec)
         for _ in range(size.manual_per_month):
@@ -171,7 +176,7 @@ def generate(params: Params) -> Dataset:
                 "vendor_id": f"V-{i:04d}",
                 "vendor_name": name,
                 "category": b.rng.choice(bld.CATEGORIES)[0],
-                "terms_days": b.rng.choice([30, 30, 45]),
+                "terms_days": b.rng.choice(TERMS_DAYS),
             }
         )
     b.base_vendors = len(b.tables["vendors"])
@@ -180,7 +185,7 @@ def generate(params: Params) -> Dataset:
             {
                 "customer_id": f"C-{i:04d}",
                 "customer_name": name,
-                "terms_days": b.rng.choice([30, 30, 45]),
+                "terms_days": b.rng.choice(TERMS_DAYS),
             }
         )
     first_day = add_business_days(start, 0)

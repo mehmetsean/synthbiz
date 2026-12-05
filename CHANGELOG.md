@@ -2,11 +2,11 @@
 
 All notable changes are listed here. The format follows Keep a Changelog.
 
-## 0.4.1
+## Unreleased
 
 ### Fixed
 
-- `generate` checks the start date and months before it builds anything. The start date must be 0002-01-01 or later and the last month must end on or before 9998-09-30. A date outside these limits, such as `--start-date 9999-12-31`, used to stop deep inside the build with an unclear message (`year 10000 is out of range`). It now stops first with a message that names the limit, and exits with 1.
+- `generate` checks the start date and months before it builds anything. The start date must be 0002-01-01 or later and the last month must end on or before 9998-10-31. A date outside these limits, such as `--start-date 9999-12-31`, used to stop deep inside the build with an unclear message (`year 10000 is out of range`). It now stops first with a message that names the limit, and exits with 1.
 
 ## 0.4.0 - 2026-11-27
 

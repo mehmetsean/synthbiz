@@ -39,7 +39,7 @@ Python 3.11 or newer. Parquet output needs the extra: `pip install -e ".[parquet
 
 `generate` stops if the output folder is not empty. Add `--force` to replace the synthbiz files in it. Other files in the folder are left alone. `generate`, `workforce` and `project` stop before they change anything if one of their file names is taken by something other than a regular file or a link, such as a folder. A link is removed and its target is not touched. An empty folder path is refused.
 
-The `generate` start date is 0002-01-01 or later, and the last month must end on or before 9998-09-30. The margin keeps due dates, payments and holiday lookups inside the calendar. Other dates stop with a one-line error and exit code 1. `tests/test_date_limits.py` checks both edges.
+The `generate` start date is 0002-01-01 or later, and the last month must end on or before 9998-10-31. The margin keeps due dates, payments and holiday lookups inside the calendar: `pytest tests/test_date_limits.py --no-cov` checks every date column of output that ends at the limit. Other dates stop with a one-line error and exit code 1.
 
 ## Workforce tables
 
