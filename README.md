@@ -2,6 +2,12 @@
 
 [![ci](https://github.com/mehmetsean/synthbiz/actions/workflows/ci.yml/badge.svg)](https://github.com/mehmetsean/synthbiz/actions/workflows/ci.yml) [![coverage](https://mehmetsean.github.io/synthbiz/badges/coverage.svg)](https://github.com/mehmetsean/synthbiz/actions/workflows/pages.yml) [![tests](https://mehmetsean.github.io/synthbiz/badges/tests.svg)](https://github.com/mehmetsean/synthbiz/actions/workflows/pages.yml)
 
+**Problem.** Tests for finance pipelines, reconciliations and anomaly tools need ledger data where the tables link and tie out and the problem rows are known. Shared test data cannot be real books, and random rows from a one-off script do not balance or link (see the unlinked baseline in docs/benchmark.md).
+
+**What was measured.** One synthetic example (seed 42, 12 months, size small, anomaly rate 0.02) was generated and checked with `synthbiz check`. A test generates the 3 month sample in examples/seed42-3m again (seed 42, 3 months, size small, anomaly rate 0.04) and compares every file byte for byte. `benchmarks/bench.py` timed `check` against the old code, which rescans every row for each month end, and against unlinked random rows, on one machine.
+
+**Result.** The example has 2379 rows in 10 tables, 6 planted and labeled anomalies and 144 legitimate background rows that are not labeled. All 6 checks in the numbers block pass, and the fresh 3 month sample matches the committed files byte for byte. In the timing run recorded in docs/benchmark.md, at size large with 36 months (53148 rows) the new `check` took 0.0887 s against 1.0894 s for the old code. On the unlinked rows 0 of 5 rules pass, against 5 of 5 on synthbiz data (the benchmark runs 5 rules; the manifest check is not one of them). Details are in [Numbers in this README](#numbers-in-this-readme) and docs/benchmark.md.
+
 Seeded synthetic finance data for one fictional small manufacturer. The tables link to each other and reconcile, and known problems are planted and labeled. Separate commands write synthetic workforce tables and project schedules.
 
 The badges show the numbers from the last successful Pages build of main, so they can lag behind the latest commit. "Check the results yourself" below shows how to build them on your machine.
@@ -235,7 +241,7 @@ The background step runs after the planted anomalies. Every journal, invoice, pa
 
 ## Performance
 
-`check` buckets rows by month end with a binary search, so it reads each row once instead of once per month end. At 36 months, check is faster than before in the results table in docs/benchmark.md. `generate` calls the same `reconciling_items` code, and its output files are unchanged: `tests/test_examples.py` generates the same sample into a temporary folder and compares every file byte for byte with examples/seed42-3m. `benchmarks/bench.py` times `check` against the old code and a simple unlinked generator, and fails if the results differ. See docs/benchmark.md for the commands and a results table.
+`check` buckets rows by month end with a binary search, so it reads each row once instead of once per month end. In the results table in docs/benchmark.md, at size large with 36 months, check took 0.0887 s against 1.0894 s for the old code. That table is from one machine, and timings vary. `generate` calls the same `reconciling_items` code, and its output files are unchanged: `tests/test_examples.py` generates the same sample into a temporary folder and compares every file byte for byte with examples/seed42-3m. `benchmarks/bench.py` times `check` against the old code and a simple unlinked generator, and fails if the results differ. See docs/benchmark.md for the commands and a results table.
 
 ## Limits
 

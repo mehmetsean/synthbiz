@@ -2,7 +2,14 @@
 
 All notable changes are listed here. The format follows Keep a Changelog.
 
-## 0.4.1
+## Unreleased
+
+### Changed
+
+- README opens with the problem, what was measured and the result. tests/test_readme_opening.py ties each number there to the numbers block or docs/benchmark.md.
+- The results table in docs/benchmark.md is rerun on the code of 0.4.1. The earlier table was from before background rows were added.
+
+## 0.4.1 - 2026-12-05
 
 ### Fixed
 

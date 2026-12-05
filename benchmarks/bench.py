@@ -46,16 +46,21 @@ def median_time(fn: Callable[[], Any], repeat: int) -> tuple[float, Any]:
     return statistics.median(times), result
 
 
-def passing_rules(tables: Any, labels: list[dict[str, Any]]) -> int:
-    rules: list[Callable[[], list[str]]] = [
+def unlinked_rules(
+    tables: Any, labels: list[dict[str, Any]]
+) -> list[Callable[[], list[str]]]:
+    return [
         lambda: check.check_balanced(tables),
         lambda: check.check_subledger_ties(tables),
         lambda: check.check_bank_tie(tables),
         lambda: check.check_links(tables, labels),
         lambda: check.check_dates(tables, labels),
     ]
+
+
+def passing_rules(tables: Any, labels: list[dict[str, Any]]) -> int:
     count = 0
-    for rule in rules:
+    for rule in unlinked_rules(tables, labels):
         try:
             if not rule():
                 count += 1
@@ -87,8 +92,24 @@ def run_case(size: str, months: int, repeat: int) -> dict[str, Any]:
         "check_new_s": new_s,
         "check_ref_s": old_s,
         "synthbiz_pass": sum(1 for r in new_results if r.ok),
+        "synthbiz_rules": len(new_results),
         "unlinked_pass": passing_rules(plain, []),
+        "unlinked_rules": len(unlinked_rules(plain, [])),
         "same_as_reference": same,
+    }
+
+
+def pass_counts(size: str, months: int) -> dict[str, Any]:
+    ds = generate(Params(seed=SEED, months=months, size=size))
+    counts = {name: len(rows) for name, rows in ds.tables.items()}
+    plain = baseline.unlinked_rows(ds.params, counts)
+    results = run_checks(ds.tables, ds.labels)
+    return {
+        "rows": sum(counts.values()),
+        "synthbiz_pass": sum(1 for r in results if r.ok),
+        "synthbiz_rules": len(results),
+        "unlinked_pass": passing_rules(plain, []),
+        "unlinked_rules": len(unlinked_rules(plain, [])),
     }
 
 
@@ -103,7 +124,8 @@ def table(rows: list[dict[str, Any]]) -> str:
             f"| {r['size']} | {r['months']} | {r['rows']} "
             f"| {r['generate_s']:.4f} | {r['unlinked_s']:.4f} "
             f"| {r['check_new_s']:.4f} | {r['check_ref_s']:.4f} "
-            f"| {r['synthbiz_pass']}/5 | {r['unlinked_pass']}/5 |"
+            f"| {r['synthbiz_pass']}/{r['synthbiz_rules']} "
+            f"| {r['unlinked_pass']}/{r['unlinked_rules']} |"
         )
     return "\n".join(lines)
 
