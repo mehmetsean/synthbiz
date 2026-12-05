@@ -103,18 +103,17 @@ def test_browser_extra_keeps_runtime_dependencies_empty() -> None:
 
 
 def test_codeql_steps_share_one_version() -> None:
-    steps = _load(WORKFLOWS / "codeql.yml")["jobs"]["analyze"]["steps"]
-    uses = [
-        step["uses"].removeprefix("github/codeql-action/").split("@", 1)
-        for step in steps
-        if step.get("uses", "").startswith("github/codeql-action/")
-    ]
-    assert sorted(name for name, _ in uses) == ["analyze", "init"]
-    assert len({ref for _, ref in uses}) == 1
+    text = (WORKFLOWS / "codeql.yml").read_text(encoding="utf-8")
+    found = re.findall(r"uses: github/codeql-action/(\w[\w-]*)@(\S+) # (\S+)", text)
+    names = {name for name, _, _ in found}
+    assert {"init", "analyze"} <= names, names
+    assert len({ref for _, ref, _ in found}) == 1, found
+    assert len({tag for _, _, tag in found}) == 1, found
 
 
 def test_dependabot_groups_codeql_updates() -> None:
     path = WORKFLOWS.parent / "dependabot.yml"
     updates = yaml.safe_load(path.read_text(encoding="utf-8"))["updates"]
-    actions = next(u for u in updates if u["package-ecosystem"] == "github-actions")
-    assert actions["groups"]["codeql"]["patterns"] == ["github/codeql-action*"]
+    actions = [u for u in updates if u["package-ecosystem"] == "github-actions"]
+    assert len(actions) == 1, "no github-actions entry in dependabot.yml"
+    assert actions[0]["groups"]["codeql"]["patterns"] == ["github/codeql-action*"]
