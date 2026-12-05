@@ -1,0 +1,123 @@
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+README = (ROOT / "README.md").read_text("utf-8")
+BENCH = (ROOT / "docs" / "benchmark.md").read_text("utf-8")
+
+
+def opening() -> str:
+    head = README.split("Seeded synthetic finance data", 1)[0]
+    assert "**Problem.**" in head
+    return head
+
+
+def part(name: str) -> str:
+    text = opening().split(f"**{name}.**", 1)[1]
+    return text.split("**", 1)[0]
+
+
+def block() -> str:
+    text = README.split("<!-- numbers:start -->", 1)[1]
+    return text.split("<!-- numbers:end -->", 1)[0]
+
+
+def section(title: str) -> dict[str, str]:
+    text = block().split(f"\n{title}\n\n", 1)[1].split("\n\n", 1)[0]
+    rows = {}
+    for line in text.splitlines():
+        key, value = line.removeprefix("- ").split(": ", 1)
+        rows[key] = value
+    assert rows
+    return rows
+
+
+def bench_row(size: str, months: str) -> dict[str, str]:
+    results = BENCH.split("\n## Results\n", 1)[1]
+    lines = [x for x in results.splitlines() if x.startswith("| ")]
+    header = [c.strip() for c in lines[0].strip("|").split("|")]
+    for line in lines[1:]:
+        cells = [c.strip() for c in line.strip("|").split("|")]
+        row = dict(zip(header, cells, strict=True))
+        if row["size"] == size and row["months"] == months:
+            return row
+    raise AssertionError(f"no benchmark row for {size} {months}")
+
+
+def test_opening_has_three_parts_in_order() -> None:
+    text = opening()
+    a = text.find("**Problem.**")
+    b = text.find("**What was measured.**")
+    c = text.find("**Result.**")
+    assert text.find("[![ci]") < a < b < c
+
+
+def test_measured_run_matches_block() -> None:
+    first = block().strip().splitlines()[0]
+    assert first == "Example: seed 42, 12 months, size small, anomaly rate 0.02."
+    assert "(seed 42, 12 months, size small, anomaly rate 0.02)" in part(
+        "What was measured"
+    )
+
+
+def test_result_rows_and_tables_match_block() -> None:
+    rows = section("Rows per table:")
+    tables = [k for k in rows if k != "labels"]
+    total = re.search(r"\nTotal rows: (\d+) \(not counting labels\)\n", block())
+    assert total is not None
+    assert int(total.group(1)) == sum(int(rows[k]) for k in tables)
+    assert f"has {total.group(1)} rows in {len(tables)} tables," in part("Result")
+
+
+def test_result_labels_and_background_match_block() -> None:
+    planted = re.search(r"\nPlanted anomalies: (\d+)\n", block())
+    assert planted is not None
+    assert planted.group(1) == section("Rows per table:")["labels"]
+    kinds = section(f"Planted anomalies: {planted.group(1)}")
+    assert sum(int(v) for v in kinds.values()) == int(planted.group(1))
+    bg = section("Background rows (legitimate, not labeled):")
+    count = sum(int(v) for v in bg.values())
+    assert count > 0
+    text = f"{planted.group(1)} planted and labeled anomalies and {count} legitimate"
+    assert text in part("Result")
+
+
+def test_result_checks_match_block() -> None:
+    checks = section("Checks:")
+    assert set(checks.values()) == {"PASS"}
+    assert f"All {len(checks)} checks in the numbers block pass," in part("Result")
+
+
+def test_result_timing_matches_benchmark() -> None:
+    row = bench_row("large", "36")
+    result = part("Result")
+    assert "In the timing run recorded in docs/benchmark.md," in result
+    assert f"36 months ({row['rows']} rows) the new" in result
+    old = row["check s (reference)"]
+    new = row["check s (new)"]
+    assert f"took {new} s against {old} s for the old code" in result
+    assert float(new) < float(old)
+
+
+def test_result_pass_counts_match_benchmark() -> None:
+    row = bench_row("large", "36")
+    unlinked = row["unlinked pass"].split("/")
+    synth = row["synthbiz pass"].split("/")
+    text = (
+        f"{unlinked[0]} of {unlinked[1]} rules pass, "
+        f"against {synth[0]} of {synth[1]} on synthbiz data"
+    )
+    assert text in part("Result")
+
+
+def test_measured_names_files_that_exist() -> None:
+    text = part("What was measured")
+    for name in ("examples/seed42-3m", "benchmarks/bench.py"):
+        assert name in text
+        assert (ROOT / name).exists(), name
+    assert "byte for byte" in text
+    test = (ROOT / "tests" / "test_examples.py").read_text("utf-8")
+    assert "read_bytes() == (EXAMPLE / name).read_bytes()" in test
+    assert "matches the committed files byte for byte." in part("Result")
+    assert "unlinked baseline in docs/benchmark.md" in part("Problem")
+    assert "2. Unlinked rows." in BENCH

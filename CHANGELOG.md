@@ -2,6 +2,12 @@
 
 All notable changes are listed here. The format follows Keep a Changelog.
 
+## Unreleased
+
+### Changed
+
+- README opens with the problem, what was measured and the result. tests/test_readme_opening.py ties each number there to the numbers block or docs/benchmark.md.
+
 ## 0.4.1
 
 ### Fixed

@@ -2,6 +2,12 @@
 
 [![ci](https://github.com/mehmetsean/synthbiz/actions/workflows/ci.yml/badge.svg)](https://github.com/mehmetsean/synthbiz/actions/workflows/ci.yml) [![coverage](https://mehmetsean.github.io/synthbiz/badges/coverage.svg)](https://github.com/mehmetsean/synthbiz/actions/workflows/pages.yml) [![tests](https://mehmetsean.github.io/synthbiz/badges/tests.svg)](https://github.com/mehmetsean/synthbiz/actions/workflows/pages.yml)
 
+**Problem.** Tests for finance pipelines, reconciliations and anomaly tools need ledger data where the tables link and tie out and the problem rows are known. Shared test data cannot be real books, and random rows from a one-off script do not balance or link (see the unlinked baseline in docs/benchmark.md).
+
+**What was measured.** One example run of synthetic data (seed 42, 12 months, size small, anomaly rate 0.02) was counted and run through `synthbiz check`. A test generates the 3 month sample again and compares every file byte for byte with examples/seed42-3m. `benchmarks/bench.py` timed `check` against the old per-month rescan code and against unlinked random rows, on one laptop.
+
+**Result.** The example has 2379 rows in 10 tables, 6 planted and labeled anomalies and 144 legitimate background rows that are not labeled. All 6 checks in the numbers block pass, and the fresh 3 month sample matches the committed files byte for byte. In the timing run recorded in docs/benchmark.md, made before background rows were added in 0.2.0, at size large with 36 months (51136 rows) the new `check` took 0.0544 s against 0.5775 s for the old code, with the same results. On the unlinked rows 0 of 5 rules pass, against 5 of 5 on synthbiz data. Details are in [Numbers in this README](#numbers-in-this-readme) and docs/benchmark.md.
+
 Seeded synthetic finance data for one fictional small manufacturer. The tables link to each other and reconcile, and known problems are planted and labeled. Separate commands write synthetic workforce tables and project schedules.
 
 The badges show the numbers from the last successful Pages build of main, so they can lag behind the latest commit. "Check the results yourself" below shows how to build them on your machine.
