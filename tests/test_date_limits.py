@@ -49,7 +49,8 @@ def test_first_unsafe_month_fails_without_the_check(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(synthbiz.generate, "_check_dates", lambda s, m: None)
-    with pytest.raises(ValueError, match=re.escape("year 10000 is out of range")):
+    # text differs by Python version
+    with pytest.raises(ValueError, match=r"\b10000\b"):
         generate(Params(start_date=date(9998, 11, 1), months=1))
 
 
