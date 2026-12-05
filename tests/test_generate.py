@@ -1,3 +1,4 @@
+import re
 from collections import defaultdict
 from datetime import date
 
@@ -105,12 +106,13 @@ def test_sizes_scale() -> None:
 
 
 def test_unknown_size_rejected() -> None:
-    with pytest.raises(ValueError):
+    msg = "size must be one of ['large', 'medium', 'small']"
+    with pytest.raises(ValueError, match=re.escape(msg)):
         generate(make(size="huge"))
 
 
 def test_months_must_be_positive() -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match=re.escape("months must be at least 1")):
         generate(make(months=0))
 
 
@@ -123,7 +125,8 @@ def test_same_seed_same_data_different_seed_differs() -> None:
 
 
 def test_anomaly_rate_range() -> None:
-    with pytest.raises(ValueError):
+    msg = "anomaly rate must be between 0 and 1"
+    with pytest.raises(ValueError, match=re.escape(msg)):
         generate(make(anomaly_rate=1.5))
 
 
