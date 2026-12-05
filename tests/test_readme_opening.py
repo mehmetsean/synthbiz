@@ -1,5 +1,11 @@
 import re
+import shutil
+import subprocess
+import tomllib
 from pathlib import Path
+
+import pytest
+from benchmarks import bench
 
 ROOT = Path(__file__).resolve().parent.parent
 README = (ROOT / "README.md").read_text("utf-8")
@@ -108,6 +114,25 @@ def test_result_pass_counts_match_benchmark() -> None:
         f"against {synth[0]} of {synth[1]} on synthbiz data"
     )
     assert text in part("Result")
+    checks = section("Checks:")
+    assert len(checks) == int(synth[1]) + 1
+    assert "manifest" in checks
+    note = f"(the benchmark runs {synth[1]} rules; the manifest check is not one"
+    assert note in part("Result")
+
+
+@pytest.mark.parametrize("size", bench.SIZES)
+@pytest.mark.parametrize("months", bench.MONTHS)
+def test_benchmark_table_counts_rebuild(size: str, months: int) -> None:
+    row = bench_row(size, str(months))
+    fresh = bench.pass_counts(size, months)
+    assert row["rows"] == str(fresh["rows"])
+    assert row["synthbiz pass"] == (
+        f"{fresh['synthbiz_pass']}/{fresh['synthbiz_rules']}"
+    )
+    assert row["unlinked pass"] == (
+        f"{fresh['unlinked_pass']}/{fresh['unlinked_rules']}"
+    )
 
 
 def test_measured_names_files_that_exist() -> None:
@@ -121,6 +146,11 @@ def test_measured_names_files_that_exist() -> None:
     assert "matches the committed files byte for byte." in part("Result")
     assert "unlinked baseline in docs/benchmark.md" in part("Problem")
     assert "2. Unlinked rows." in BENCH
+    assert "examples/seed42-3m again (seed 42, 3 months, size small, " in text
+    assert '"--anomaly-rate", "0.04"' in test
+    assert '["generate", "--seed", "42", "--months", "3", "--size", "small"]' in test
+    assert "on one machine." in text
+    assert "--repeat 7` on one machine, with" in BENCH
 
 
 def test_performance_section_matches_benchmark() -> None:
@@ -142,9 +172,24 @@ def test_benchmark_prose_matches_its_table() -> None:
 def test_benchmark_names_a_released_version() -> None:
     match = re.search(r"code of release (\d+\.\d+\.\d+) \(commit ([0-9a-f]{7})", BENCH)
     assert match is not None
+    version, commit = match.groups()
     log = (ROOT / "CHANGELOG.md").read_text("utf-8")
-    assert f"\n## {match.group(1)}\n" in log
-    assert f"'v{match.group(1)}^{{commit}}'" in BENCH
+    assert re.search(rf"\n## {re.escape(version)} - \d{{4}}-\d{{2}}-\d{{2}}\n", log)
+    assert f"'v{version}^{{commit}}'" in BENCH
+    meta = tomllib.loads((ROOT / "pyproject.toml").read_text("utf-8"))
+    assert meta["project"]["version"] == version
+    git = shutil.which("git")
+    if git is None:
+        pytest.skip("git not found")
+    out = subprocess.run(
+        [git, "-C", str(ROOT), "rev-parse", "--short", f"v{version}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if out.returncode != 0:
+        pytest.skip(f"tag v{version} not in this clone")
+    assert out.stdout.strip() == commit
 
 
 def test_adr_0011_matches_benchmark() -> None:

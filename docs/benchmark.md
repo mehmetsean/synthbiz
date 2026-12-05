@@ -62,7 +62,7 @@ The output sort of `reconciling_items` is O(K log K) in both versions.
 
 ## Results
 
-Output of `python benchmarks/bench.py --repeat 7` on one laptop, with the code of release 0.4.1 (commit c48d6ef, `git rev-parse --short 'v0.4.1^{commit}'` prints it):
+Output of `python benchmarks/bench.py --repeat 7` on one machine, with the code of release 0.4.1 (commit c48d6ef, `git rev-parse --short 'v0.4.1^{commit}'` prints it):
 
 ```
 Python 3.12.13 on arm64
