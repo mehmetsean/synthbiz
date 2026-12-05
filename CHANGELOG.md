@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows Keep a Changelog.
 
-## Unreleased
+## 0.4.1 - 2026-12-04
 
 ### Fixed
 

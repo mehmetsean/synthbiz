@@ -305,7 +305,7 @@ Checks:
 - dates: PASS
 - manifest: PASS
 
-manifest.json sha256: 37fcd47baaa323bec03f0578a8ef9aa2ca675fe011d76fc1829bbdcdb13edcb5
+manifest.json sha256: accc7678daab51cb06c0351677e80f511c257b13908668d4ed9c382b2e250f34
 
 Budget and cash flow option: seed 42, 12 months, size small.
 
