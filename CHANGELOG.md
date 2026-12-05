@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows Keep a Changelog.
 
-## 0.4.1 - 2026-12-04
+## 0.4.1
 
 ### Fixed
 
