@@ -336,7 +336,8 @@ def test_start_date_overflow_message() -> None:
 def test_last_valid_start_date() -> None:
     ds = generate_workforce(make(start_date=date(9999, 12, 4), days=28))
     assert max(r["date"] for r in ds.tables["demand"]) == "9999-12-31"
-    with pytest.raises(ValueError):
+    msg = "start_date plus days must stay on or before 9999-12-31"
+    with pytest.raises(ValueError, match=re.escape(msg)):
         generate_workforce(make(start_date=date(9999, 12, 5), days=28))
 
 

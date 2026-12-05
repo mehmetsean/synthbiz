@@ -16,6 +16,12 @@ from .schema import TABLE_NAMES
 OPENING_CASH_CENTS = 100_000_000
 PAY_RATE_AP = 0.9
 PAY_RATE_AR = 0.9
+TERMS_DAYS = (30, 30, 45)
+AP_PAY_SHIFT = (-3, 3)
+AR_RECEIPT_SHIFT = (-5, 10)
+# date limits
+FIRST_START = date(2, 1, 1)
+LAST_END = date(9998, 10, 31)
 
 
 @dataclass(frozen=True)
@@ -82,7 +88,7 @@ def _base_activity(b: Builder, size: Size, months: int, start: date) -> int:
             )
             base_count += 1
             due = date.fromisoformat(inv["due_date"])
-            pay = next_business_day(due + timedelta(days=rng.randint(-3, 3)))
+            pay = next_business_day(due + timedelta(days=rng.randint(*AP_PAY_SHIFT)))
             if pay <= last_day and rng.random() < PAY_RATE_AP:
                 b.ap_payment(inv, pay)
         for _ in range(size.ar_per_month):
@@ -92,7 +98,9 @@ def _base_activity(b: Builder, size: Size, months: int, start: date) -> int:
             )
             base_count += 1
             due = date.fromisoformat(ar["due_date"])
-            rec = next_business_day(due + timedelta(days=rng.randint(-5, 10)))
+            rec = next_business_day(
+                due + timedelta(days=rng.randint(*AR_RECEIPT_SHIFT))
+            )
             if rec <= last_day and rng.random() < PAY_RATE_AR:
                 b.ar_receipt(ar, rec)
         for _ in range(size.manual_per_month):
@@ -119,6 +127,17 @@ def _sort(tables: dict[str, list[Row]]) -> None:
         row["bank_txn_id"] = f"BK-{n:06d}"
 
 
+def _check_dates(start: date, months: int) -> None:
+    if start < FIRST_START:
+        raise ValueError(f"start_date must be on or after {FIRST_START.isoformat()}")
+    last = start.year * 12 + start.month - 1 + months - 1
+    if last > LAST_END.year * 12 + LAST_END.month - 1:
+        raise ValueError(
+            f"start_date plus months must end on or before {LAST_END.isoformat()}, "
+            "use an earlier start date or fewer months"
+        )
+
+
 def generate(params: Params) -> Dataset:
     if params.size not in SIZES:
         raise ValueError(f"size must be one of {sorted(SIZES)}")
@@ -128,6 +147,7 @@ def generate(params: Params) -> Dataset:
         raise ValueError("months must be at least 1")
     if params.months > MAX_MONTHS:
         raise ValueError(f"months must be at most {MAX_MONTHS}")
+    _check_dates(params.start_date, params.months)
     size = SIZES[params.size]
     start = params.start_date
     end = month_ends(start, params.months)[-1]
@@ -156,7 +176,7 @@ def generate(params: Params) -> Dataset:
                 "vendor_id": f"V-{i:04d}",
                 "vendor_name": name,
                 "category": b.rng.choice(bld.CATEGORIES)[0],
-                "terms_days": b.rng.choice([30, 30, 45]),
+                "terms_days": b.rng.choice(TERMS_DAYS),
             }
         )
     b.base_vendors = len(b.tables["vendors"])
@@ -165,7 +185,7 @@ def generate(params: Params) -> Dataset:
             {
                 "customer_id": f"C-{i:04d}",
                 "customer_name": name,
-                "terms_days": b.rng.choice([30, 30, 45]),
+                "terms_days": b.rng.choice(TERMS_DAYS),
             }
         )
     first_day = add_business_days(start, 0)
