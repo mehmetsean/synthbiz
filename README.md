@@ -196,7 +196,7 @@ A label points to one row by table name and row id. The diagram draws one of the
   A planted out_of_period_entry is never posted inside the close window, so the
   two cases do not overlap.
 - budget_ties_to_journal: only when budget_lines is present. Each budget line equals the journal result for its period and account plus the change named in labels.csv, and no cell is listed twice.
-- manifest: every file still has the sha256 recorded in manifest.json.
+- manifest: every file still has the sha256 recorded in manifest.json. A manifest.json over 1,000,000 bytes is not read and fails this check.
 
 A folder without labels.csv and manifest.json is read, and `check` prints a SKIP line for each missing file. The last line says how many checks were skipped, for example "All checks passed, 2 skipped". Skips do not change the exit code. If only labels.csv is removed, the manifest check fails, because manifest.json lists labels.csv.
 
