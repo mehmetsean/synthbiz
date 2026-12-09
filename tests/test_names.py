@@ -52,3 +52,10 @@ def test_phase_and_task_names() -> None:
     for _ in range(200):
         name = task_name(rng)
         assert re.fullmatch(r"[A-Z][a-z]+ [a-z ]+, area ([1-9]|1[0-9]|20)", name)
+
+
+def test_too_many_names_is_refused() -> None:
+    from synthbiz.names import _unique_names
+
+    with pytest.raises(ValueError, match="too many names requested"):
+        _unique_names(random.Random(1), ["A"], ["B", "C"], 3)

@@ -291,3 +291,42 @@ def test_check_internal_error_escapes_message(
     out = capsys.readouterr().out
     assert "\x1b" not in out
     assert out.startswith("Error: could not run the checks: ")
+
+
+def test_check_shows_five_messages_then_a_count(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import synthbiz.cli as cli
+    from synthbiz.check import Result
+
+    assert gen(tmp_path) == 0
+    capsys.readouterr()
+    messages = [f"bad row {i}" for i in range(7)]
+
+    def fake(tables: object, labels: object) -> list[Result]:
+        return [Result("balanced_entries", False, messages)]
+
+    monkeypatch.setattr(cli, "run_checks", fake)
+    assert main(["check", str(tmp_path)]) == 1
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[:7] == [
+        "FAIL balanced_entries",
+        "  bad row 0",
+        "  bad row 1",
+        "  bad row 2",
+        "  bad row 3",
+        "  bad row 4",
+        "  and 2 more",
+    ]
+    assert lines[-1] == "Some checks failed"
+
+
+def test_generate_force_refuses_a_folder_in_place_of_a_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "labels.csv").mkdir()
+    assert gen(tmp_path, "--force") == 1
+    want = f"Error: {tmp_path / 'labels.csv'} is not a regular file or a link, "
+    want += "move it or use another folder\n"
+    assert capsys.readouterr().out == want
+    assert [p.name for p in tmp_path.iterdir()] == ["labels.csv"]

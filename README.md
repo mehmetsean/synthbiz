@@ -81,7 +81,7 @@ Not in the file: Start and Finish dates, durations of summary tasks, constraints
 
 An option on `generate` adds a budget and the entries a cash flow statement needs. It is off by default, and an off run is unchanged.
 
-        synthbiz generate --seed 42 --months 12 --budget-and-cash-flow --out data/
+        synthbiz generate --seed 42 --months 12 --budget-and-cash-flow --out data/budget/
 
 - `budget_lines.csv` (budget_id, period, account_id, amount_cents) has one row per period and revenue or expense account. Each amount is the journal result for that cell, except a planted set of cells that are changed by a percent or a fixed amount. labels.csv lists them as `budget_variance_pct` or `budget_variance_amount`, and each details text ends in `delta_cents=<signed cents>`. Budget minus the journal result equals that delta for a labeled cell and 0 for every other cell.
 - Five new chart rows carry the roles FIXED_ASSET, ACCUM_DEPRECIATION, DEPRECIATION, LOAN and EQUITY_CONTRIBUTION. Entries post equipment purchases, monthly depreciation, a loan draw, monthly loan repayments and an owner contribution. Entries that move cash have a bank line with ref_type GL_ENTRY on the same date.
@@ -196,7 +196,7 @@ A label points to one row by table name and row id. The diagram draws one of the
   A planted out_of_period_entry is never posted inside the close window, so the
   two cases do not overlap.
 - budget_ties_to_journal: only when budget_lines is present. Each budget line equals the journal result for its period and account plus the change named in labels.csv, and no cell is listed twice.
-- manifest: every file still has the sha256 recorded in manifest.json.
+- manifest: every file still has the sha256 recorded in manifest.json. A manifest.json over 1,000,000 bytes is not read and fails this check.
 
 A folder without labels.csv and manifest.json is read, and `check` prints a SKIP line for each missing file. The last line says how many checks were skipped, for example "All checks passed, 2 skipped". Skips do not change the exit code. If only labels.csv is removed, the manifest check fails, because manifest.json lists labels.csv.
 

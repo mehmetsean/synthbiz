@@ -480,3 +480,37 @@ def test_bad_quoting_rejected(tmp_path: Path) -> None:
     path.write_text('table,row_id,anomaly_type,details\na,b,c,"x"y\n')
     with pytest.raises(ValueError, match="labels.csv: not valid CSV"):
         read_dataset(tmp_path)
+
+
+def test_verify_manifest_refuses_a_big_manifest(tmp_path: Path) -> None:
+    write_dataset(generate(PARAMS), tmp_path)
+    with (tmp_path / "manifest.json").open("r+b") as f:
+        f.truncate(synthbiz.io.MAX_MANIFEST_BYTES + 1)
+    assert verify_manifest(tmp_path) == [
+        f"manifest.json is larger than {synthbiz.io.MAX_MANIFEST_BYTES} bytes"
+    ]
+
+
+def test_manifest_at_the_size_limit_is_read(tmp_path: Path) -> None:
+    write_dataset(generate(PARAMS), tmp_path)
+    path = tmp_path / "manifest.json"
+    text = path.read_text("utf-8")
+    path.write_text(text + " " * (synthbiz.io.MAX_MANIFEST_BYTES - len(text)), "utf-8")
+    assert path.stat().st_size == synthbiz.io.MAX_MANIFEST_BYTES
+    assert verify_manifest(tmp_path) == []
+
+
+def test_sha256_reads_in_blocks(tmp_path: Path) -> None:
+    f = tmp_path / "big.bin"
+    data = bytes(range(256)) * 9000
+    f.write_bytes(data)
+    assert len(data) > 1 << 20
+    assert synthbiz.io._sha256(f) == hashlib.sha256(data).hexdigest()
+
+
+def test_big_manifest_counts_as_another_kind(tmp_path: Path) -> None:
+    (tmp_path / "manifest.json").write_text('{"kind": "project"}', "utf-8")
+    assert not synthbiz.io._foreign_manifest(tmp_path, "project")
+    with (tmp_path / "manifest.json").open("r+b") as f:
+        f.truncate(synthbiz.io.MAX_MANIFEST_BYTES + 1)
+    assert synthbiz.io._foreign_manifest(tmp_path, "project")
