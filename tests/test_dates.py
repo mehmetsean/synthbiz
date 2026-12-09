@@ -88,3 +88,10 @@ def test_close_window_helpers() -> None:
 def test_finance_juneteenth_in_every_year() -> None:
     # stated limit
     assert is_holiday(date(2020, 6, 19))
+
+
+def test_last_weekday_in_december() -> None:
+    from synthbiz.dates import _last_weekday
+
+    assert _last_weekday(2025, 12, 0) == date(2025, 12, 29)
+    assert _last_weekday(2025, 12, 2) == date(2025, 12, 31)
