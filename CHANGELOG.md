@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows Keep a Changelog.
 
 ## Unreleased
 
+### Fixed
+
+- `check` no longer reads a manifest.json over 1,000,000 bytes into memory, and hashes files in 1 MB blocks instead of reading each whole file. `workforce --force` and `project --force` treat such a manifest.json as another kind.
+
 ### Changed
 
 - README opens with the problem, what was measured and the result. tests/test_readme_opening.py ties each number there to the numbers block or docs/benchmark.md.
