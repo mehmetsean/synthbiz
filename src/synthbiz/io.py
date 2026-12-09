@@ -110,11 +110,16 @@ def _prepare(out: Path, force: bool, names: list[str] | None = None) -> None:
         f.unlink(missing_ok=True)
 
 
+MAX_MANIFEST_BYTES = 1_000_000
+
+
 def _foreign_manifest(out: Path, kind: str) -> bool:
     f = out / "manifest.json"
     if not f.is_file():
         return False
     try:
+        if f.stat().st_size > MAX_MANIFEST_BYTES:
+            return True
         data = json.loads(f.read_text("utf-8"))
     except (ValueError, OSError, RecursionError):
         return True
@@ -186,7 +191,11 @@ def write_dataset(
 
 
 def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def verify_manifest(folder: Path) -> list[str] | None:
@@ -194,6 +203,8 @@ def verify_manifest(folder: Path) -> list[str] | None:
     path = folder / "manifest.json"
     if not path.is_file():
         return None
+    if path.stat().st_size > MAX_MANIFEST_BYTES:
+        return [f"manifest.json is larger than {MAX_MANIFEST_BYTES} bytes"]
     try:
         files = json.loads(path.read_text("utf-8"))["files"]
     except (ValueError, KeyError, TypeError, RecursionError, OSError):
