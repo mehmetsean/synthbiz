@@ -243,13 +243,17 @@ def _bad_columns(name: str, expected: list[str], found: str) -> ValueError:
     )
 
 
+INTEGER = re.compile(r"-?[0-9]{1,18}")
+DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
 def _check_value(name: str, where: str, column: str, kind: str, value: str) -> None:
     try:
         if kind == "integer":
-            if not re.fullmatch(r"-?[0-9]{1,18}", value):
+            if not INTEGER.fullmatch(value):
                 raise ValueError(value)
         elif kind == "date":
-            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+            if not DATE.fullmatch(value):
                 raise ValueError(value)
             date.fromisoformat(value)
     except ValueError:
@@ -298,6 +302,8 @@ def _read_csv(
     header = records[0][1]
     if header != expected:
         raise _bad_columns(name, expected, repr(",".join(header)))
+    kinds = [(types or {}).get(column, "string") for column in header]
+    typed = [(i, header[i], k) for i, k in enumerate(kinds) if k != "string"]
     out: list[dict[str, Any]] = []
     for number, row in records[1:]:
         if not row:
@@ -306,9 +312,9 @@ def _read_csv(
             raise ValueError(
                 f"{name}: line {number} has {len(row)} fields, expected {len(expected)}"
             )
-        for column, value in zip(header, row, strict=True):
-            kind = (types or {}).get(column, "string")
-            _check_value(name, f"line {number}", column, kind, value)
+        where = f"line {number}"
+        for i, column, kind in typed:
+            _check_value(name, where, column, kind, row[i])
         out.append(dict(zip(header, row, strict=True)))
     return out
 
